@@ -6,6 +6,8 @@ import cl.duocuc.usuarios.dto.*;
 import cl.duocuc.usuarios.model.Usuario;
 import cl.duocuc.usuarios.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import cl.duocuc.usuarios.event.CredencialesCuentaCreadaEvent;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -33,6 +35,9 @@ class UsuarioServiceTest {
 
     @Mock
     private EmailService emailService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @Mock
     private CuentasInhabilitadasClient cuentasInhabilitadasClient;
@@ -115,7 +120,7 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void crear_ExitosoEnviaCorreoYGuardaEncriptado() {
+    void crear_ExitosoPublicaEventoDeCorreoYGuardaEncriptado() {
         RegistroUsuarioRequest req = new RegistroUsuarioRequest("jperez", "Juan Pérez", "juan@rinconsur.cl", null, 2L);
         when(usuarioRepository.existsByUsernameIgnoreCase("jperez")).thenReturn(false);
         when(usuarioRepository.existsByCorreoIgnoreCase("juan@rinconsur.cl")).thenReturn(false);
@@ -131,7 +136,14 @@ class UsuarioServiceTest {
         assertEquals(5L, res.id());
         assertEquals("ASISTENTE", res.rolNombre());
         assertTrue(res.debeCambiarContrasena());
-        verify(emailService).enviarCredenciales(eq("juan@rinconsur.cl"), eq("Juan Pérez"), eq("jperez"), anyString(), eq("ASISTENTE"));
+        // El correo ya no se envía dentro de la petición: se publica un evento que se atiende en segundo plano
+        org.mockito.ArgumentCaptor<CredencialesCuentaCreadaEvent> captor =
+                org.mockito.ArgumentCaptor.forClass(CredencialesCuentaCreadaEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        assertEquals("juan@rinconsur.cl", captor.getValue().correo());
+        assertEquals("jperez", captor.getValue().username());
+        assertEquals("ASISTENTE", captor.getValue().rol());
+        verifyNoInteractions(emailService);
     }
 
     @Test
@@ -159,17 +171,6 @@ class UsuarioServiceTest {
         assertThrows(ResponseStatusException.class, () ->
                 usuarioService.crear(new RegistroUsuarioRequest("nuevo", "Nombre", "dup@b.cl", null, 1L))
         );
-    }
-
-    @Test
-    void crear_FalloEnvioCorreo_LanzaInternalServerError() {
-        RegistroUsuarioRequest req = new RegistroUsuarioRequest("jperez", "Juan Pérez", "juan@rinconsur.cl", null, 2L);
-        when(rolClient.obtenerPorId(2L)).thenReturn(new RolDto(2L, "ASISTENTE"));
-        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
-        doThrow(new RuntimeException("SMTP error")).when(emailService).enviarCredenciales(any(), any(), any(), any(), any());
-
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> usuarioService.crear(req));
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, ex.getStatusCode());
     }
 
     @Test

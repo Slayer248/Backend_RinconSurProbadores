@@ -35,6 +35,10 @@ spring:
           starttls:
             enable: true
             required: true
+          # Sin estos valores el envío puede quedar colgado indefinidamente si el SMTP está lento
+          connectiontimeout: 10000
+          timeout: 15000
+          writetimeout: 15000
 
 roles:
   service:

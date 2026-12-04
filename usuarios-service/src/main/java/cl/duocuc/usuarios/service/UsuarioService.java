@@ -3,11 +3,13 @@ package cl.duocuc.usuarios.service;
 import cl.duocuc.usuarios.client.CuentasInhabilitadasClient;
 import cl.duocuc.usuarios.client.RolClient;
 import cl.duocuc.usuarios.dto.*;
+import cl.duocuc.usuarios.event.CredencialesCuentaCreadaEvent;
 import cl.duocuc.usuarios.model.Usuario;
 import cl.duocuc.usuarios.repository.UsuarioRepository;
 import cl.duocuc.usuarios.util.PasswordGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,7 @@ public class UsuarioService {
     private final RolClient rolClient;
     private final CuentasInhabilitadasClient cuentasInhabilitadasClient;
     private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public UsuarioResponse login(LoginRequest datos) {
@@ -108,15 +111,10 @@ public class UsuarioService {
 
         Usuario guardado = usuarioRepository.save(nuevo);
 
-        try {
-            emailService.enviarCredenciales(mailClean, guardado.getNombre(), userClean, contrasenaGenerada, rol.nombre());
-        } catch (Exception e) {
-            log.error("Error al enviar el correo con las credenciales a {}: {}", mailClean, e.getMessage(), e);
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "No se pudo enviar el correo con las credenciales: " + e.getMessage()
-            );
-        }
+        // El correo se envía en segundo plano tras confirmar la transacción (ver CredencialesCuentaCreadaListener):
+        // un SMTP lento no debe retrasar la respuesta ni hacer que el cliente reciba un error con la cuenta ya creada.
+        eventPublisher.publishEvent(new CredencialesCuentaCreadaEvent(
+                mailClean, guardado.getNombre(), userClean, contrasenaGenerada, rol.nombre()));
 
         return UsuarioResponse.desde(guardado, rol.nombre());
     }
