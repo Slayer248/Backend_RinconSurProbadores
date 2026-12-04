@@ -26,7 +26,10 @@ public class ProbadorController {
     private final ProbadorService probadorService;
 
     @Operation(summary = "Listar probadores", description = "Obtiene todos los probadores registrados, permitiendo filtrar opcionalmente por su estado.")
-    @ApiResponse(responseCode = "200", description = "Listado de probadores obtenido correctamente")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Listado de probadores obtenido correctamente"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping
     public List<Probador> listar(
             @Parameter(description = "Estado del probador para filtrar (ej. DISPONIBLE, OCUPADO)") @RequestParam(required = false) String estado
@@ -37,7 +40,8 @@ public class ProbadorController {
     @Operation(summary = "Obtener probador por código", description = "Busca y retorna un probador específico mediante su código único.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Probador encontrado"),
-            @ApiResponse(responseCode = "404", description = "Probador no encontrado")
+            @ApiResponse(responseCode = "404", description = "Probador no encontrado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @GetMapping("/{codigo}")
     public Probador obtener(@Parameter(description = "Código único del probador") @PathVariable String codigo) {
@@ -47,7 +51,9 @@ public class ProbadorController {
     @Operation(summary = "Crear nuevo probador", description = "Registra un nuevo probador en el sistema.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Probador creado exitosamente"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos o código de probador duplicado")
+            @ApiResponse(responseCode = "400", description = "Código de probador inválido o cuerpo de la solicitud mal formado"),
+            @ApiResponse(responseCode = "409", description = "Ya existe un probador con ese código"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -58,8 +64,11 @@ public class ProbadorController {
     @Operation(summary = "Cambiar estado del probador", description = "Actualiza el estado operativo de un probador (ej. disponible u ocupado).")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Estado actualizado exitosamente"),
-            @ApiResponse(responseCode = "400", description = "Estado inválido o transición no permitida"),
-            @ApiResponse(responseCode = "404", description = "Probador no encontrado")
+            @ApiResponse(responseCode = "400", description = "El estado es obligatorio o cuerpo de la solicitud mal formado"),
+            @ApiResponse(responseCode = "404", description = "Probador no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Probador desactivado o fuera de servicio, o no hay clientes en la fila para ocuparlo"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor"),
+            @ApiResponse(responseCode = "503", description = "El servicio de turnos no está disponible")
     })
     @PutMapping("/{codigo}/estado")
     public Probador cambiarEstado(
@@ -72,7 +81,10 @@ public class ProbadorController {
     @Operation(summary = "Bloquear o desbloquear probador", description = "Habilita o deshabilita un probador por mantención o indisponibilidad.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Bloqueo del probador actualizado"),
-            @ApiResponse(responseCode = "404", description = "Probador no encontrado")
+            @ApiResponse(responseCode = "400", description = "Cuerpo de la solicitud mal formado"),
+            @ApiResponse(responseCode = "404", description = "Probador no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Probador desactivado, o no se puede bloquear mientras está ocupado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @PatchMapping("/{codigo}/bloqueo")
     public Probador cambiarBloqueo(
@@ -85,7 +97,8 @@ public class ProbadorController {
     @Operation(summary = "Historial de uso del probador", description = "Lista las personas (nombre del invitado y turno) que han usado el probador, con hora de inicio y fin.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Historial obtenido correctamente"),
-            @ApiResponse(responseCode = "404", description = "Probador no encontrado")
+            @ApiResponse(responseCode = "404", description = "Probador no encontrado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @GetMapping("/{codigo}/historial")
     public List<UsoProbadorDto> historial(@Parameter(description = "Código único del probador") @PathVariable String codigo) {
@@ -95,9 +108,11 @@ public class ProbadorController {
     @Operation(summary = "Eliminar probador", description = "Elimina el probador de probadores y guarda una copia permanente, con todas las personas que lo usaron, en probadores-inhabilitados-service.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Probador archivado y eliminado"),
+            @ApiResponse(responseCode = "404", description = "Probador no encontrado"),
             @ApiResponse(responseCode = "409", description = "El probador está ocupado"),
-            @ApiResponse(responseCode = "503", description = "El servicio de probadores inhabilitados no responde; no se eliminó nada"),
-            @ApiResponse(responseCode = "404", description = "Probador no encontrado")
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor"),
+            @ApiResponse(responseCode = "502", description = "El servicio de probadores inhabilitados respondió con error; no se eliminó nada"),
+            @ApiResponse(responseCode = "503", description = "El servicio de probadores inhabilitados no responde; no se eliminó nada")
     })
     @DeleteMapping("/{codigo}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

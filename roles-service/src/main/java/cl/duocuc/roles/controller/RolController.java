@@ -22,7 +22,10 @@ public class RolController {
     private final RolService rolService;
 
     @Operation(summary = "Listar roles", description = "Obtiene el listado completo de roles registrados en el sistema.")
-    @ApiResponse(responseCode = "200", description = "Listado de roles obtenido correctamente")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Listado de roles obtenido correctamente"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping
     public List<Rol> listar() {
         return rolService.listar();
@@ -31,7 +34,9 @@ public class RolController {
     @Operation(summary = "Obtener rol por ID", description = "Busca y retorna un rol específico mediante su identificador numérico.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Rol encontrado"),
-            @ApiResponse(responseCode = "404", description = "Rol no encontrado")
+            @ApiResponse(responseCode = "400", description = "El ID indicado no tiene un formato válido"),
+            @ApiResponse(responseCode = "404", description = "Rol no encontrado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @GetMapping("/{id}")
     public Rol obtener(@Parameter(description = "ID del rol") @PathVariable Long id) {
@@ -41,7 +46,9 @@ public class RolController {
     @Operation(summary = "Crear nuevo rol", description = "Registra un nuevo rol en el sistema.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Rol creado exitosamente"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos o nombre de rol duplicado")
+            @ApiResponse(responseCode = "400", description = "El nombre del rol es obligatorio o cuerpo de la solicitud mal formado"),
+            @ApiResponse(responseCode = "409", description = "El rol ya existe"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

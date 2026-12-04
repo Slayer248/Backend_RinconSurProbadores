@@ -25,7 +25,8 @@ public class CuentaInhabilitadaController {
     @Operation(summary = "Archivar cuenta", description = "Guarda una copia de la cuenta eliminada. Si ya estaba archivada, devuelve el registro existente.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Cuenta archivada"),
-            @ApiResponse(responseCode = "400", description = "Faltan datos de la cuenta")
+            @ApiResponse(responseCode = "400", description = "Faltan datos de la cuenta o cuerpo de la solicitud mal formado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -34,6 +35,10 @@ public class CuentaInhabilitadaController {
     }
 
     @Operation(summary = "Listar cuentas inhabilitadas", description = "Retorna las cuentas archivadas, las más recientes primero. No incluye contraseñas.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Listado de cuentas archivadas obtenido correctamente"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping
     public List<CuentaInhabilitadaResponse> listar() {
         return service.listar();
@@ -42,7 +47,9 @@ public class CuentaInhabilitadaController {
     @Operation(summary = "Obtener cuenta inhabilitada por ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Cuenta encontrada"),
-            @ApiResponse(responseCode = "404", description = "Cuenta no encontrada")
+            @ApiResponse(responseCode = "400", description = "El ID indicado no tiene un formato válido"),
+            @ApiResponse(responseCode = "404", description = "Cuenta no encontrada"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @GetMapping("/{id}")
     public CuentaInhabilitadaResponse obtener(@Parameter(description = "ID del registro archivado") @PathVariable Long id) {

@@ -25,7 +25,8 @@ public class ProbadorInhabilitadoController {
     @Operation(summary = "Archivar probador", description = "Guarda una copia del probador eliminado junto con todos sus usos (nombre del invitado, turno y horas).")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Probador archivado"),
-            @ApiResponse(responseCode = "400", description = "Faltan datos del probador o de sus usos")
+            @ApiResponse(responseCode = "400", description = "Faltan datos del probador o de sus usos, o cuerpo de la solicitud mal formado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -34,6 +35,10 @@ public class ProbadorInhabilitadoController {
     }
 
     @Operation(summary = "Listar probadores inhabilitados", description = "Retorna los probadores archivados con sus usos, los más recientes primero.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Listado de probadores archivados obtenido correctamente"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
     @GetMapping
     public List<ProbadorInhabilitadoResponse> listar() {
         return service.listar();
@@ -42,7 +47,9 @@ public class ProbadorInhabilitadoController {
     @Operation(summary = "Obtener probador inhabilitado por ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Probador encontrado"),
-            @ApiResponse(responseCode = "404", description = "Probador no encontrado")
+            @ApiResponse(responseCode = "400", description = "El ID indicado no tiene un formato válido"),
+            @ApiResponse(responseCode = "404", description = "Probador no encontrado"),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     @GetMapping("/{id}")
     public ProbadorInhabilitadoResponse obtener(@Parameter(description = "ID del registro archivado") @PathVariable Long id) {
