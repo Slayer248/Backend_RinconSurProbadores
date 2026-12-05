@@ -15,5 +15,7 @@ class OpenApiConfigTest {
         assertNotNull(api.getInfo());
         assertEquals("1.0", api.getInfo().getVersion());
         assertEquals("API Microservicio de Cuentas Inhabilitadas - Rincón Sur", api.getInfo().getTitle());
+        // Servidor relativo para que el Swagger del Gateway envíe las peticiones a través del Gateway
+        assertEquals("/", api.getServers().get(0).getUrl());
     }
 }
